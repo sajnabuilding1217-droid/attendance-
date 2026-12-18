@@ -1,16 +1,109 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Verifying Attendance...</title>
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script>
-    const scriptUrl = "const scriptUrl = "https://script.google.com/macros/s/AKfycbzwZIdvmvwC8z2Jc9-sqQpn2RAovwgQnGbk3KdJJGmldJcztr4AimBPFVOhcdhFgLzLKA/exec";
-";
-    const params = window.location.search;
-    window.location.replace(scriptUrl + params);
-  </script>
+  <title>Attendance Location Verification</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; padding: 40px 20px; background: #f4f6f8; }
+    .card { background: white; max-width: 400px; margin: auto; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    select { width: 100%; padding: 12px; margin: 15px 0; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; background: white; }
+    button { background: #1a73e8; color: white; border: none; padding: 12px 24px; font-size: 16px; border-radius: 6px; cursor: pointer; width: 100%; }
+    button:disabled { background: #9aa0a6; }
+    #status { margin-top: 20px; font-weight: bold; color: #333; }
+  </style>
 </head>
-<body style="font-family: sans-serif; text-align: center; padding-top: 50px;">
-  <p>Loading GPS verification, please wait...</p>
+<body>
+  <div class="card">
+    <h2>Verify Location</h2>
+    <p>Select your name and tap below to complete attendance.</p>
+    
+    <select id="empName" disabled>
+      <option value="" disabled selected>Loading names...</option>
+    </select>
+
+    <button id="verifyBtn" onclick="captureLocation()" disabled>Verify My Location</button>
+    <div id="status"></div>
+  </div>
+
+  <script>
+    // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyu5w6ZQ7PVenJFh2oPAFIP8-EFykt9Y9Eaouuhm4U4yGW7Ww0ZkJLOFRrcF2Ogbm3n/exec";
+
+    // Automatically load employee names when the page opens
+    window.onload = function() {
+      const dropdown = document.getElementById("empName");
+      const btn = document.getElementById("verifyBtn");
+      const status = document.getElementById("status");
+
+      fetch(`${SCRIPT_URL}?action=getEmployees`)
+        .then(response => response.json())
+        .then(names => {
+          dropdown.innerHTML = '<option value="" disabled selected>-- Select Your Name --</option>';
+          names.forEach(name => {
+            const option = document.createElement("option");
+            option.value = name;
+            option.textContent = name;
+            dropdown.appendChild(option);
+          });
+          dropdown.disabled = false;
+          btn.disabled = false;
+        })
+        .catch(() => {
+          dropdown.innerHTML = '<option value="" disabled selected>Failed to load names</option>';
+          status.style.color = "red";
+          status.innerText = "Could not load employee list. Check your Web App URL and permissions.";
+        });
+    };
+
+    function captureLocation() {
+      const name = document.getElementById("empName").value;
+      const status = document.getElementById("status");
+      const btn = document.getElementById("verifyBtn");
+
+      if (!name) {
+        status.style.color = "red";
+        status.innerText = "Please select your name from the list first.";
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        status.style.color = "red";
+        status.innerText = "GPS is not supported on this browser.";
+        return;
+      }
+
+      btn.disabled = true;
+      status.style.color = "#1a73e8";
+      status.innerText = "Getting your GPS location...";
+
+      navigator.geolocation.getCurrentPosition(
+        function(position) {
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+          status.innerText = "Saving attendance location...";
+
+          const finalUrl = `${SCRIPT_URL}?name=${encodeURIComponent(name)}&lat=${lat}&lng=${lng}`;
+
+          fetch(finalUrl, { mode: "no-cors" })
+            .then(() => {
+              status.style.color = "green";
+              status.innerText = "Location verified! You may close this page.";
+            })
+            .catch(() => {
+              status.style.color = "red";
+              status.innerText = "Error saving location. Please try again.";
+              btn.disabled = false;
+            });
+        },
+        function(error) {
+          btn.disabled = false;
+          status.style.color = "red";
+          status.innerText = "Location permission denied. Please enable GPS/Location in your browser settings and try again.";
+        },
+        { enableHighAccuracy: true, timeout: 15000 }
+      );
+    }
+  </script>
 </body>
 </html>
