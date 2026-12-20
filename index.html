@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Attendance Location Verification</title>
+  <title>Attendance Verification</title>
   <style>
     body { font-family: Arial, sans-serif; text-align: center; padding: 40px 20px; background: #f4f6f8; }
     .card { background: white; max-width: 400px; margin: auto; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
@@ -15,22 +15,20 @@
 </head>
 <body>
   <div class="card">
-    <h2>Verify Location</h2>
+    <h2>Verify Attendance</h2>
     <p>Select your name and tap below to complete attendance.</p>
     
     <select id="empName" disabled>
       <option value="" disabled selected>Loading names...</option>
     </select>
 
-    <button id="verifyBtn" onclick="captureLocation()" disabled>Verify My Location</button>
+    <button id="verifyBtn" onclick="captureAttendance()" disabled>Verify My Attendance</button>
     <div id="status"></div>
   </div>
 
   <script>
-    // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyu5w6ZQ7PVenJFh2oPAFIP8-EFykt9Y9Eaouuhm4U4yGW7Ww0ZkJLOFRrcF2Ogbm3n/exec";
+    const SCRIPT_URL = "https://google.com";
 
-    // Automatically load employee names when the page opens
     window.onload = function() {
       const dropdown = document.getElementById("empName");
       const btn = document.getElementById("verifyBtn");
@@ -56,7 +54,7 @@
         });
     };
 
-    function captureLocation() {
+    function captureAttendance() {
       const name = document.getElementById("empName").value;
       const status = document.getElementById("status");
       const btn = document.getElementById("verifyBtn");
@@ -75,24 +73,24 @@
 
       btn.disabled = true;
       status.style.color = "#1a73e8";
-      status.innerText = "Getting your GPS location...";
+      status.innerText = "Verifying attendance...";
 
       navigator.geolocation.getCurrentPosition(
         function(position) {
           const lat = position.coords.latitude;
           const lng = position.coords.longitude;
-          status.innerText = "Saving attendance location...";
+          status.innerText = "Saving attendance...";
 
           const finalUrl = `${SCRIPT_URL}?name=${encodeURIComponent(name)}&lat=${lat}&lng=${lng}`;
 
           fetch(finalUrl, { mode: "no-cors" })
             .then(() => {
               status.style.color = "green";
-              status.innerText = "Location verified! You may close this page.";
+              status.innerText = "Attendance verified! You may close this page.";
             })
             .catch(() => {
               status.style.color = "red";
-              status.innerText = "Error saving location. Please try again.";
+              status.innerText = "Error saving attendance. Please try again.";
               btn.disabled = false;
             });
         },
